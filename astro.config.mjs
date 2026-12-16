@@ -13,8 +13,10 @@ export default defineConfig({
     preact(),
     pagefind(),
     sitemap({
-      // Keep error pages out of the sitemap.
-      filter: (page) => !/\/404\/?$/.test(new URL(page).pathname),
+      // Keep error pages and the redirects from the old paged unassigned
+      // names (/explore/synonyms/N/) out of the sitemap.
+      filter: (page) =>
+        !/\/404\/?$|^\/explore\/synonyms\/\d+\/?$/.test(new URL(page).pathname),
     }),
     partytown({
       config: {

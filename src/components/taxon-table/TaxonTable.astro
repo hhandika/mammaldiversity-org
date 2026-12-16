@@ -4,6 +4,7 @@ import GenusTable from "./GenusTable.astro";
 import TableHead from "./TableHead.astro";
 import ToggleButton from "./ToggleButton.astro";
 import cntl from "cntl";
+import { ICONS, OUTLINE_CONTROL } from "../data-table/icons";
 
 interface Props {
   data: Record<string, OrderData>;
@@ -34,15 +35,52 @@ const tdClasses = cntl`
 `;
 ---
 
+<section
+  data-taxon-table
+  class="mx-auto my-6 w-fit max-w-full overflow-hidden rounded-2xl border border-spectra-200/60 bg-gradient-to-br from-spectra-50 to-spectra-100/50 shadow-sm dark:border-spectra-700/60 dark:from-spectra-900 dark:to-spectra-800/30"
+>
+<header class="flex flex-wrap items-center gap-3 px-4 py-3">
+  <p class="mr-auto text-sm text-spectra-700 dark:text-spectra-300">
+    Sorting reorders orders, the families within each order, and the genera
+    within each family.
+  </p>
+  <button
+    type="button"
+    data-sort-reset
+    class:list={[OUTLINE_CONTROL, "hidden h-9 items-center gap-2 px-3 text-sm font-medium [&:not(.hidden)]:inline-flex"]}
+  >
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      class="h-4 w-4 shrink-0"
+    >
+      {ICONS.reset.map((d) => <path d={d} />)}
+    </svg>
+    Reset to phylogenetic order
+  </button>
+</header>
 <div id="taxonomy-table" class={containerClasses}>
   <table class={tableClasses}>
     <TableHead />
     <tbody>
       {
-        Object.values(data).map((row: OrderData) => (
+        Object.values(data).map((row: OrderData, orderIndex: number) => (
           <>
             {/* Order row */}
-            <tr>
+            <tr
+              data-sort-row
+              data-index={orderIndex}
+              data-name={row.order}
+              data-families={row.family_count}
+              data-genera={row.genus_count}
+              data-living={row.living_species_count}
+              data-extinct={row.extinct_species_count}
+            >
               <td class={tdClasses}>{row.subclass}</td>
               <td class={tdClasses}>{row.infraclass}</td>
               <td class={tdClasses}>
@@ -61,10 +99,17 @@ const tdClasses = cntl`
               <td colspan="7" class="p-0 border-0">
                 <table class={tableClasses}>
                   <tbody>
-                    {row.family_list.map((family) => (
+                    {row.family_list.map((family, familyIndex) => (
                       <>
                         {/* Family row */}
-                        <tr>
+                        <tr
+                          data-sort-row
+                          data-index={familyIndex}
+                          data-name={family.family}
+                          data-genera={family.genus_count}
+                          data-living={family.living_species_count}
+                          data-extinct={family.extinct_species_count}
+                        >
                           <td class={tdClasses} />
                           <td class={tdClasses} />
                           <td class={tdClasses} />
@@ -90,10 +135,16 @@ const tdClasses = cntl`
                           <td colspan="7" class="p-0 border-0">
                             <table class={tableClasses}>
                               <tbody>
-                                {family.genera.map((genus) => (
+                                {family.genera.map((genus, genusIndex) => (
                                   <>
                                     {/* Genus row */}
-                                    <tr>
+                                    <tr
+                                      data-sort-row
+                                      data-index={genusIndex}
+                                      data-name={genus.genus}
+                                      data-living={genus.living_species_count}
+                                      data-extinct={genus.extinct_species_count}
+                                    >
                                       <td class={tdClasses} />
                                       <td class={tdClasses} />
                                       <td class={tdClasses} />
@@ -143,6 +194,7 @@ const tdClasses = cntl`
     </button>
   </div>
 </div>
+</section>
 
 <script>
   // Utility to set explicit column widths for both main and nested tables
@@ -228,5 +280,89 @@ const tdClasses = cntl`
 
     // Initial state: hide collapse button
     updateCollapseAllVisibility();
+
+    document
+      .querySelectorAll<HTMLElement>("[data-taxon-table]")
+      .forEach(setUpSorting);
   });
+
+  // Click a heading to sort. Each level is sorted on its own: the orders,
+  // the families inside each order and the genera inside each family. A
+  // level without the chosen value (families have no family count) keeps
+  // its phylogenetic order.
+  function setUpSorting(container: HTMLElement) {
+    const headers = container.querySelectorAll<HTMLTableCellElement>(
+      "th[data-sort-key]"
+    );
+    const resetButton = container.querySelector<HTMLButtonElement>(
+      "[data-sort-reset]"
+    );
+    let sortKey: string | null = null;
+    let ascending = true;
+
+    function sortLevel(tbody: Element) {
+      const groups = Array.from(tbody.children)
+        .filter((row) => row.hasAttribute("data-sort-row"))
+        .map((row) => {
+          const next = row.nextElementSibling;
+          // An expandable row follows its parent row.
+          const details = next && next.id && !next.hasAttribute("data-sort-row")
+            ? next
+            : null;
+          return { row: row as HTMLElement, details };
+        });
+      const value = (row: HTMLElement) =>
+        sortKey ? row.dataset[sortKey] : undefined;
+      const index = (row: HTMLElement) => Number(row.dataset.index);
+      groups.sort((a, b) => {
+        const x = value(a.row);
+        const y = value(b.row);
+        if (x === undefined || y === undefined) {
+          return index(a.row) - index(b.row);
+        }
+        const order = sortKey === "name"
+          ? x.localeCompare(y)
+          : Number(x) - Number(y);
+        return (order || index(a.row) - index(b.row)) * (ascending ? 1 : -1);
+      });
+      groups.forEach(({ row, details }) => {
+        tbody.appendChild(row);
+        if (details) tbody.appendChild(details);
+      });
+    }
+
+    function apply() {
+      container.querySelectorAll("tbody").forEach(sortLevel);
+      headers.forEach((th) => {
+        const active = th.dataset.sortKey === sortKey;
+        if (active) {
+          th.setAttribute("aria-sort", ascending ? "ascending" : "descending");
+        } else {
+          th.removeAttribute("aria-sort");
+        }
+        th.classList.toggle("bg-spectra-200/70", active);
+        th.classList.toggle("dark:bg-spectra-800", active);
+        const state = active ? (ascending ? "asc" : "desc") : "none";
+        th.querySelectorAll<SVGElement>("[data-sort-icon]").forEach((icon) => {
+          icon.classList.toggle("hidden", icon.dataset.sortIcon !== state);
+        });
+      });
+      resetButton?.classList.toggle("hidden", sortKey === null);
+    }
+
+    headers.forEach((th) => {
+      th.querySelector("button")?.addEventListener("click", () => {
+        const key = th.dataset.sortKey ?? null;
+        ascending = key === sortKey ? !ascending : true;
+        sortKey = key;
+        apply();
+      });
+    });
+
+    resetButton?.addEventListener("click", () => {
+      sortKey = null;
+      ascending = true;
+      apply();
+    });
+  }
 </script>

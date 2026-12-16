@@ -4,12 +4,14 @@ import Title from "../../components/Title.astro";
 import MainPage from "../../layouts/MainPage.astro";
 import Page from "../../layouts/Page.astro";
 import PageHeader from "../../layouts/PageHeader.astro";
-import listImg from "../../assets/images/explore-cards/list.png";
-import listImgDark from "../../assets/images/explore-cards/list-dark.png";
-import tableImg from "../../assets/images/explore-cards/table.png";
-import tableImgDark from "../../assets/images/explore-cards/table-dark.png";
-import phyloImg from "../../assets/images/explore-cards/phylo.png";
-import phyloImgDark from "../../assets/images/explore-cards/phylo-dark.png";
+import listImg from "../../assets/images/explore-cards/list.webp";
+import listImgDark from "../../assets/images/explore-cards/list-dark.webp";
+import tableImg from "../../assets/images/explore-cards/table.webp";
+import tableImgDark from "../../assets/images/explore-cards/table-dark.webp";
+import phyloImg from "../../assets/images/explore-cards/phylo.webp";
+import phyloImgDark from "../../assets/images/explore-cards/phylo-dark.webp";
+import namesImg from "../../assets/images/explore-cards/names.webp";
+import namesImgDark from "../../assets/images/explore-cards/names-dark.webp";
 import ResponsiveCard from "../../components/ResponsiveCard.astro";
 import {
   buildCountryDiversityStats,
@@ -51,7 +53,8 @@ const mapClasses = cntl`
         <p class="text-xl mb-4">
           Multiple ways to explore the Mammal Diversity Database (MDD). View the
           data as a list ordered by taxonomic hierarchy, a table, or a
-          phylogenetic tree. You can also explore mammalian diversity by country
+          phylogenetic tree, or browse scientific names not yet assigned to an
+          accepted species. You can also explore mammalian diversity by country
           using an interactive map.
         </p>
       </div>
@@ -77,7 +80,7 @@ const mapClasses = cntl`
           buttonUri="/explore/taxonomy-table"
         />
       </div>
-      <div class="mt-4">
+      <div class="grid lg:flex grid-cols-1 md:grid-cols-2 justify-center gap-4 mt-4">
         <ResponsiveCard
           title="Tree View"
           description="Dive into an interactive phylogenetic tree of mammals."
@@ -86,6 +89,15 @@ const mapClasses = cntl`
           imageAlt="Phylogenetic Tree"
           buttonLabel="View Tree"
           buttonUri="/explore/tree"
+        />
+        <ResponsiveCard
+          title="Unassigned Scientific Names"
+          description="Browse scientific names not linked to an accepted MDD species."
+          imageSrc={namesImg}
+          imageSrcDark={namesImgDark}
+          imageAlt="Sea otter mother and pup (photo © J Hall / ASM-MIL)"
+          buttonLabel="Browse Names"
+          buttonUri="/explore/synonyms/"
         />
       </div>
       <h2 class="text-4xl font-semibold mt-12 mb-8 text-center">
