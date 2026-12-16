@@ -1,0 +1,72 @@
+---
+import DataTable, { MISSING } from "../../../components/data-table/DataTable";
+import type {
+  DataTableColumn,
+  DataTableRow,
+} from "../../../components/data-table/DataTable";
+import Title from "../../../components/Title.astro";
+import MainPage from "../../../layouts/MainPage.astro";
+import Page from "../../../layouts/Page.astro";
+import PageHeader from "../../../layouts/PageHeader.astro";
+import { formatValidityStatus } from "../../../libs/taxon";
+import { getUnassignedNames } from "../../../libs/unassigned_names";
+
+const isAssigned = (value: string) =>
+  value && value !== "incertae_sedis" && value !== "incertae sedis";
+
+const columns: DataTableColumn[] = [
+  { key: "synId", label: "Name ID", numeric: true, plainNumber: true },
+  { key: "hespId", label: "Hesperomys ID", numeric: true, plainNumber: true },
+  { key: "family", label: "Family" },
+  { key: "genus", label: "Genus", italic: true },
+  { key: "rootName", label: "Root name", italic: true },
+  { key: "author", label: "Author" },
+  { key: "year", label: "Year", numeric: true, plainNumber: true },
+  { key: "validity", label: "Validity" },
+  { key: "status", label: "Nomenclatural status" },
+];
+
+const rows: DataTableRow[] = getUnassignedNames().map((name) => ({
+  values: {
+    synId: name.synId,
+    hespId: name.hespId > 0 ? name.hespId : MISSING,
+    family: isAssigned(name.family) ? name.family : MISSING,
+    genus: isAssigned(name.genus) ? name.genus : MISSING,
+    rootName: name.rootName,
+    author: name.author,
+    year: name.year || MISSING,
+    validity: formatValidityStatus(name.validity),
+    status: formatValidityStatus(name.nomenclatureStatus),
+  },
+  links:
+    name.hespId > 0
+      ? { hespId: `https://hesperomys.com/n/${name.hespId}` }
+      : undefined,
+}));
+---
+
+<Page
+  title="Unassigned scientific names"
+  description="Scientific names of uncertain application that cannot be linked to any accepted species, such as nomina dubia (doubtful names)."
+>
+  <MainPage>
+    <PageHeader>
+      <Title slot="title" bottomPadding={8}>Unassigned scientific names</Title>
+      <p slot="description">
+        Scientific names of uncertain application that cannot be linked to any
+        accepted species, such as <i>nomina dubia</i> (doubtful names). Click a
+        column heading to sort.
+      </p>
+    </PageHeader>
+    <DataTable
+      client:load
+      id="names"
+      title="Unassigned scientific names"
+      itemLabel="names"
+      columns={columns}
+      rows={rows}
+      defaultSort={{ key: "synId", ascending: true }}
+      csvFileName="mdd-unassigned-names.csv"
+    />
+  </MainPage>
+</Page>

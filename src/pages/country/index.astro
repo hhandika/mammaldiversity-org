@@ -5,47 +5,38 @@ import Page from "../../layouts/Page.astro";
 import PageHeader from "../../layouts/PageHeader.astro";
 import { getCountryData } from "../../../db/country_stats";
 import type { CountryData } from "../../../db/country_stats_model";
-import cntl from "cntl";
+import DataTable from "../../components/data-table/DataTable";
+import type {
+  DataTableColumn,
+  DataTableRow,
+} from "../../components/data-table/DataTable";
 
 const countryData: Record<string, CountryData> = getCountryData();
 
-// Some countries, like United Arab Emirates, have country codes that are AZ,
-// We reorder the stats based on the countryData.name
-// to ensure a consistent display order.
-const countryStats: Record<string, CountryData> = Object.fromEntries(
-  Object.entries(countryData).sort((a, b) => a[1].name.localeCompare(b[1].name))
-);
+const columns: DataTableColumn[] = [
+  { key: "name", label: "Country" },
+  { key: "orders", label: "Orders", numeric: true },
+  { key: "families", label: "Families", numeric: true },
+  { key: "genera", label: "Genera", numeric: true },
+  { key: "living", label: "Living Species", numeric: true },
+  { key: "extinct", label: "Extinct Species", numeric: true },
+];
 
-const containerClasses = cntl`
-  mt-4
-  overflow-x-auto
-  mx-auto
-  max-w-6xl
-  max-h-lvh
-`;
-
-const tableClasses = cntl`
-  table-auto
-  my-4
-  mx-auto
-  border-collapse
-  border-spacing-0
-`;
-
-const theadClasses = cntl`
-  bg-spectra-100
-  dark:bg-spectra-900
-  sticky
-  top-0
-  z-10
-`;
-
-const contentTdClasses = cntl`
-  py-2
-  px-4
-  border-b
-  text-center
-`;
+// Some countries, like United Arab Emirates, have country codes that don't
+// follow their names, so sort by name for a consistent default order.
+const rows: DataTableRow[] = Object.entries(countryData)
+  .sort((a, b) => a[1].name.localeCompare(b[1].name))
+  .map(([code, country]) => ({
+    values: {
+      name: country.name,
+      orders: country.totalOrders,
+      families: country.totalFamilies,
+      genera: country.totalGenera,
+      living: country.totalLivingSpecies,
+      extinct: country.totalExtinctSpecies,
+    },
+    links: { name: `/country/${code}` },
+  }));
 ---
 
 <Page title="Country Mammal Diversity" description="Mammal species richness by country and region, from the ASM Mammal Diversity Database.">
@@ -61,48 +52,15 @@ const contentTdClasses = cntl`
         </p>
       </div>
     </PageHeader>
-    <div id="country-stat-table" class="overflow-x-auto">
-      <div id="taxonomy-table" class={containerClasses}>
-        <table class={tableClasses}>
-          <thead class={theadClasses}>
-            <tr>
-              <th class="py-2 px-4 border-b rounded-tl-xl text-center"
-                >Country</th
-              >
-              <th class="px-4 border-b py-2">Orders</th>
-              <th class="px-4 border-b py-2">Families</th>
-              <th class="px-4 border-b py-2">Genera</th>
-              <th class="px-4 border-b py-2">Living Species</th>
-              <th class="py-2 px-4 border-b rounded-tr-xl text-center"
-                >Extinct Species</th
-              >
-            </tr>
-          </thead>
-          <tbody>
-            {
-              Object.entries(countryStats).map(([code, country]) => (
-                <tr>
-                  <td class="px-4 py-2 border-b">
-                    <a
-                      href={`/country/${code}`}
-                      class="text-blue-600 hover:underline"
-                    >
-                      {country.name}
-                    </a>
-                  </td>
-                  <td class={contentTdClasses}>{country.totalOrders}</td>
-                  <td class={contentTdClasses}>{country.totalFamilies}</td>
-                  <td class={contentTdClasses}>{country.totalGenera}</td>
-                  <td class={contentTdClasses}>{country.totalLivingSpecies}</td>
-                  <td class={contentTdClasses}>
-                    {country.totalExtinctSpecies}
-                  </td>
-                </tr>
-              ))
-            }
-          </tbody>
-        </table>
-      </div>
-    </div>
+    <DataTable
+      client:load
+      id="countries"
+      title="Countries and regions"
+      itemLabel="countries"
+      columns={columns}
+      rows={rows}
+      defaultSort={{ key: "name", ascending: true }}
+      csvFileName="mdd-country-diversity.csv"
+    />
   </MainPage>
 </Page>

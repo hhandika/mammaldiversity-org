@@ -3,9 +3,34 @@ import cntl from "cntl";
 import { getUnitedStatesData } from "../../../db/united_states";
 import type { UnitedStatesData } from "../../../db/country_stats_model";
 import { getStateName } from "../../libs/state_map";
+import DataTable from "../data-table/DataTable";
+import type { DataTableColumn, DataTableRow } from "../data-table/DataTable";
 
 const unitedStatesStats: Record<string, UnitedStatesData> =
   getUnitedStatesData();
+
+const columns: DataTableColumn[] = [
+  { key: "name", label: "State" },
+  { key: "orders", label: "Orders", numeric: true },
+  { key: "families", label: "Families", numeric: true },
+  { key: "genera", label: "Genera", numeric: true },
+  { key: "living", label: "Living Species", numeric: true },
+  { key: "extinct", label: "Extinct Species", numeric: true },
+];
+
+const rows: DataTableRow[] = Object.entries(unitedStatesStats).map(
+  ([code, state]) => ({
+    values: {
+      name: getStateName(code),
+      orders: state.totalOrder,
+      families: state.totalFamily,
+      genera: state.totalGenus,
+      living: state.totalLivingSpecies,
+      extinct: state.totalExtinctSpecies,
+    },
+    links: { name: `/country/US/${code}` },
+  }),
+);
 
 const subTitleClass = cntl`
     text-spectra-950 
@@ -16,69 +41,6 @@ const subTitleClass = cntl`
     mt-16
     text-center
 `;
-
-const containerClasses = cntl`
-  overflow-x-auto
-  mx-auto
-  max-h-lvh
-`;
-
-const tableClasses = cntl`
-  table-auto
-  my-4
-  mx-auto
-  border-collapse
-  border-spacing-0
-  mb-16
-`;
-
-const thStateClass = cntl`
-  py-2
-  px-2
-  rounded-tl-xl
-  border-b
-  text-start
-`;
-
-const thLastColClass = cntl`
-  py-2
-  px-2
-  rounded-tr-xl
-  border-b
-  text-center
-`;
-
-const theadClasses = cntl`
-  bg-spectra-100 
-  dark:bg-spectra-900
-  sticky 
-  top-0 
-  z-10
-  text-center
-  border-b
-`;
-
-const stateClass = cntl`
-  py-2
-  px-2
-  border-b
-  text-start
-  underline
-  decoration-spectra-500
-  cursor-pointer
-  hover:text-spectra-800
-  dark:hover:text-spectra-200
-  transition-colors
-  duration-200
-  ease-in-out
-`;
-
-const tdClasses = cntl`
-  py-2
-  px-2
-  border-b
-  text-center
-`;
 ---
 
 <div>
@@ -88,33 +50,15 @@ const tdClasses = cntl`
   </p>
 </div>
 
-<div class={containerClasses}>
-  <table class={tableClasses} id="state-table">
-    <thead class={theadClasses}>
-      <tr>
-        <th class={thStateClass}>State</th>
-        <th class={tdClasses}>Total Orders</th>
-        <th class={tdClasses}>Total Families</th>
-        <th class={tdClasses}>Total Genera</th>
-        <th class={tdClasses}>Total Living Species</th>
-        <th class={thLastColClass}>Total Extinct Species</th>
-      </tr>
-    </thead>
-    <tbody>
-      {
-        Object.entries(unitedStatesStats).map(([code, state]) => (
-          <tr>
-            <td class={stateClass}>
-              <a href={`/country/US/${code}`}>{getStateName(code)}</a>
-            </td>
-            <td class={tdClasses}>{state.totalOrder}</td>
-            <td class={tdClasses}>{state.totalFamily}</td>
-            <td class={tdClasses}>{state.totalGenus}</td>
-            <td class={tdClasses}>{state.totalLivingSpecies}</td>
-            <td class={tdClasses}>{state.totalExtinctSpecies}</td>
-          </tr>
-        ))
-      }
-    </tbody>
-  </table>
+<div id="state-table" class="mb-16">
+  <DataTable
+    client:load
+    id="states"
+    title="States"
+    itemLabel="states"
+    columns={columns}
+    rows={rows}
+    defaultSort={{ key: "name", ascending: true }}
+    csvFileName="mdd-us-state-diversity.csv"
+  />
 </div>
