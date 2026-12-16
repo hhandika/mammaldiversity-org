@@ -47,14 +47,15 @@ const rows: DataTableRow[] = getUnassignedNames().map((name) => ({
 
 <Page
   title="Unassigned scientific names"
-  description="Scientific names without a link to an accepted MDD species."
+  description="Scientific names of uncertain application that cannot be linked to any accepted species, such as nomina dubia (doubtful names)."
 >
   <MainPage>
     <PageHeader>
       <Title slot="title" bottomPadding={8}>Unassigned scientific names</Title>
       <p slot="description">
-        These scientific names have no link to an accepted species in the
-        Mammal Diversity Database (MDD). Click a column heading to sort.
+        Scientific names of uncertain application that cannot be linked to any
+        accepted species, such as <i>nomina dubia</i> (doubtful names). Click a
+        column heading to sort.
       </p>
     </PageHeader>
     <DataTable
