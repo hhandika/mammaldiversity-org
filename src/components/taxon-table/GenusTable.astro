@@ -4,11 +4,14 @@ import SpeciesCell from "./SpeciesCell.astro";
 import cntl from "cntl";
 
 interface Props {
-  id: string;
+  /** Key of the genus row these species belong to. */
+  parent: string;
+  /** Keys of every row above, so collapsing any of them hides these. */
+  ancestors: string;
   genus: GenusData;
 }
 
-const { genus, id }: Props = Astro.props;
+const { genus, parent, ancestors }: Props = Astro.props;
 
 const tdClasses = cntl`
   py-2
@@ -16,51 +19,46 @@ const tdClasses = cntl`
   border-b
   text-center
 `;
+
+const living = genus.species.living_species;
+const extinct = genus.species.extinct_species;
 ---
 
-<tr id={id} class="hidden">
-  <td colspan="7" class="p-0 border-0">
-    <table class="table-auto w-full my-2">
-      <tbody>
-        {/* Living species */}
-        {
-          genus.species.living_species.map(
-            (species: { mdd_id: number; epithet: string }) => (
-              <tr>
-                <td class={tdClasses} />
-                <td class={tdClasses} />
-                <td class={tdClasses} />
-                <td class={tdClasses} />
-                <td class={tdClasses} />
-                <SpeciesCell
-                  mdd_id={species.mdd_id}
-                  epithet={species.epithet}
-                />
-                <td class={tdClasses} />
-              </tr>
-            )
-          )
-        }
-        {/* Extinct species */}
-        {
-          genus.species.extinct_species.map(
-            (species: { mdd_id: number; epithet: string }) => (
-              <tr>
-                <td class={tdClasses} />
-                <td class={tdClasses} />
-                <td class={tdClasses} />
-                <td class={tdClasses} />
-                <td class={tdClasses} />
-                <td class={tdClasses} />
-                <SpeciesCell
-                  mdd_id={species.mdd_id}
-                  epithet={species.epithet}
-                />
-              </tr>
-            )
-          )
-        }
-      </tbody>
-    </table>
-  </td>
-</tr>
+{/* Living species, in the "Living species" column */}
+{
+  living.map((species, index) => (
+    <tr
+      class="hidden"
+      data-parent={parent}
+      data-ancestors={ancestors}
+      data-index={index}
+    >
+      <td class={tdClasses} />
+      <td class={tdClasses} />
+      <td class={tdClasses} />
+      <td class={tdClasses} />
+      <td class={tdClasses} />
+      <SpeciesCell mdd_id={species.mdd_id} epithet={species.epithet} />
+      <td class={tdClasses} />
+    </tr>
+  ))
+}
+{/* Extinct species, in the "Extinct species" column */}
+{
+  extinct.map((species, index) => (
+    <tr
+      class="hidden"
+      data-parent={parent}
+      data-ancestors={ancestors}
+      data-index={living.length + index}
+    >
+      <td class={tdClasses} />
+      <td class={tdClasses} />
+      <td class={tdClasses} />
+      <td class={tdClasses} />
+      <td class={tdClasses} />
+      <td class={tdClasses} />
+      <SpeciesCell mdd_id={species.mdd_id} epithet={species.epithet} />
+    </tr>
+  ))
+}

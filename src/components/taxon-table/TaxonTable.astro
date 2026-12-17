@@ -33,6 +33,11 @@ const tdClasses = cntl`
   border-b
   text-center
 `;
+
+// Row keys go in space-separated data-ancestors lists, so keep each one a
+// single token.
+const rowKey = (...parts: string[]) =>
+  parts.join("-").replace(/[^A-Za-z0-9_-]/g, "_");
 ---
 
 <section
@@ -67,120 +72,116 @@ const tdClasses = cntl`
 <div id="taxonomy-table" class={containerClasses}>
   <table class={tableClasses}>
     <TableHead />
-    <tbody>
+    <tbody data-tree>
       {
-        Object.values(data).map((row: OrderData, orderIndex: number) => (
-          <>
-            {/* Order row */}
-            <tr
-              data-sort-row
-              data-index={orderIndex}
-              data-name={row.order}
-              data-families={row.family_count}
-              data-genera={row.genus_count}
-              data-living={row.living_species_count}
-              data-extinct={row.extinct_species_count}
-            >
-              <td class={tdClasses}>{row.subclass}</td>
-              <td class={tdClasses}>{row.infraclass}</td>
-              <td class={tdClasses}>
-                <ToggleButton
-                  data_toggle={`order-${row.order}`}
-                  label={row.order}
-                />
-              </td>
-              <td class={tdClasses}>{row.family_count}</td>
-              <td class={tdClasses}>{row.genus_count}</td>
-              <td class={tdClasses}>{row.living_species_count}</td>
-              <td class={tdClasses}>{row.extinct_species_count}</td>
-            </tr>
-            {/* Order expandable: only families */}
-            <tr id={`order-${row.order}`} class="hidden">
-              <td colspan="7" class="p-0 border-0">
-                <table class={tableClasses}>
-                  <tbody>
-                    {row.family_list.map((family, familyIndex) => (
-                      <>
-                        {/* Family row */}
-                        <tr
-                          data-sort-row
-                          data-index={familyIndex}
-                          data-name={family.family}
-                          data-genera={family.genus_count}
-                          data-living={family.living_species_count}
-                          data-extinct={family.extinct_species_count}
-                        >
-                          <td class={tdClasses} />
-                          <td class={tdClasses} />
-                          <td class={tdClasses} />
-                          <td class={tdClasses}>
-                            <ToggleButton
-                              data_toggle={`family-${row.order}-${family.family}`}
-                              label={family.family}
-                            />
-                          </td>
-                          <td class={tdClasses}>{family.genus_count}</td>
-                          <td class={tdClasses}>
-                            {family.living_species_count}
-                          </td>
-                          <td class={tdClasses}>
-                            {family.extinct_species_count}
-                          </td>
-                        </tr>
-                        {/* Family expandable: genera */}
-                        <tr
-                          id={`family-${row.order}-${family.family}`}
-                          class="hidden"
-                        >
-                          <td colspan="7" class="p-0 border-0">
-                            <table class={tableClasses}>
-                              <tbody>
-                                {family.genera.map((genus, genusIndex) => (
-                                  <>
-                                    {/* Genus row */}
-                                    <tr
-                                      data-sort-row
-                                      data-index={genusIndex}
-                                      data-name={genus.genus}
-                                      data-living={genus.living_species_count}
-                                      data-extinct={genus.extinct_species_count}
-                                    >
-                                      <td class={tdClasses} />
-                                      <td class={tdClasses} />
-                                      <td class={tdClasses} />
-                                      <td class={tdClasses} />
-                                      <td class={tdClasses}>
-                                        <ToggleButton
-                                          data_toggle={`genus-${row.order}-${family.family}-${genus.genus}`}
-                                          label={genus.genus}
-                                          italic={true}
-                                        />
-                                      </td>
-                                      <td class={tdClasses}>
-                                        {genus.living_species_count}
-                                      </td>
-                                      <td class={tdClasses}>
-                                        {genus.extinct_species_count}
-                                      </td>
-                                    </tr>
-                                    <GenusTable
-                                      id={`genus-${row.order}-${family.family}-${genus.genus}`}
-                                      genus={genus}
-                                    />
-                                  </>
-                                ))}
-                              </tbody>
-                            </table>
-                          </td>
-                        </tr>
-                      </>
-                    ))}
-                  </tbody>
-                </table>
-              </td>
-            </tr>
-          </>
-        ))
+        // One flat body keeps families, genera and species under their own
+        // header columns. Each row names its parent, so the script can show,
+        // hide and sort it with its subtree.
+        Object.values(data).map((row: OrderData, orderIndex: number) => {
+          const orderKey = rowKey("order", row.order);
+          return (
+            <>
+              <tr
+                data-sort-row
+                data-key={orderKey}
+                data-index={orderIndex}
+                data-name={row.order}
+                data-families={row.family_count}
+                data-genera={row.genus_count}
+                data-living={row.living_species_count}
+                data-extinct={row.extinct_species_count}
+              >
+                <td class={tdClasses}>{row.subclass}</td>
+                <td class={tdClasses}>{row.infraclass}</td>
+                <td class={tdClasses}>
+                  <ToggleButton data_toggle={orderKey} label={row.order} />
+                </td>
+                <td class={tdClasses}>{row.family_count}</td>
+                <td class={tdClasses}>{row.genus_count}</td>
+                <td class={tdClasses}>{row.living_species_count}</td>
+                <td class={tdClasses}>{row.extinct_species_count}</td>
+              </tr>
+              {row.family_list.map((family, familyIndex) => {
+                const familyKey = rowKey("family", row.order, family.family);
+                return (
+                  <>
+                    <tr
+                      class="hidden"
+                      data-sort-row
+                      data-key={familyKey}
+                      data-parent={orderKey}
+                      data-ancestors={orderKey}
+                      data-index={familyIndex}
+                      data-name={family.family}
+                      data-genera={family.genus_count}
+                      data-living={family.living_species_count}
+                      data-extinct={family.extinct_species_count}
+                    >
+                      <td class={tdClasses} />
+                      <td class={tdClasses} />
+                      <td class={tdClasses} />
+                      <td class={tdClasses}>
+                        <ToggleButton
+                          data_toggle={familyKey}
+                          label={family.family}
+                        />
+                      </td>
+                      <td class={tdClasses}>{family.genus_count}</td>
+                      <td class={tdClasses}>{family.living_species_count}</td>
+                      <td class={tdClasses}>{family.extinct_species_count}</td>
+                    </tr>
+                    {family.genera.map((genus, genusIndex) => {
+                      const genusKey = rowKey(
+                        "genus",
+                        row.order,
+                        family.family,
+                        genus.genus
+                      );
+                      return (
+                        <>
+                          <tr
+                            class="hidden"
+                            data-sort-row
+                            data-key={genusKey}
+                            data-parent={familyKey}
+                            data-ancestors={`${orderKey} ${familyKey}`}
+                            data-index={genusIndex}
+                            data-name={genus.genus}
+                            data-living={genus.living_species_count}
+                            data-extinct={genus.extinct_species_count}
+                          >
+                            <td class={tdClasses} />
+                            <td class={tdClasses} />
+                            <td class={tdClasses} />
+                            <td class={tdClasses} />
+                            <td class={tdClasses}>
+                              <ToggleButton
+                                data_toggle={genusKey}
+                                label={genus.genus}
+                                italic={true}
+                              />
+                            </td>
+                            <td class={tdClasses}>
+                              {genus.living_species_count}
+                            </td>
+                            <td class={tdClasses}>
+                              {genus.extinct_species_count}
+                            </td>
+                          </tr>
+                          <GenusTable
+                            parent={genusKey}
+                            ancestors={`${orderKey} ${familyKey} ${genusKey}`}
+                            genus={genus}
+                          />
+                        </>
+                      );
+                    })}
+                  </>
+                );
+              })}
+            </>
+          );
+        })
       }
     </tbody>
   </table>
@@ -197,99 +198,71 @@ const tdClasses = cntl`
 </section>
 
 <script>
-  // Utility to set explicit column widths for both main and nested tables
-  function matchColumnWidths(
-    mainRow: HTMLTableRowElement,
-    nestedTable: HTMLTableElement
-  ) {
-    const mainCells = mainRow.querySelectorAll("td, th");
-    const nestedRows = nestedTable.querySelectorAll("tr");
-    if (!nestedRows.length) return;
-
-    // Get the first row of the nested table (header or first data row)
-    const nestedCells = nestedRows[0].querySelectorAll("td, th");
-    if (mainCells.length !== nestedCells.length) return;
-
-    // Measure and set explicit widths
-    const widths = Array.from(mainCells).map((cell) => {
-      // Use offsetWidth to get the rendered width
-      return (cell as HTMLTableCellElement).offsetWidth + "px";
-    });
-
-    mainCells.forEach((cell, i) => {
-      const tableCell = cell as HTMLTableCellElement;
-      tableCell.style.width = widths[i];
-      tableCell.style.minWidth = widths[i];
-      tableCell.style.maxWidth = widths[i];
-    });
-    nestedCells.forEach((cell, i) => {
-      const tableCell = cell as HTMLTableCellElement;
-      tableCell.style.width = widths[i];
-      tableCell.style.minWidth = widths[i];
-      tableCell.style.maxWidth = widths[i];
-    });
-  }
-
   document.addEventListener("DOMContentLoaded", () => {
-    // Toggle expand/collapse for individual rows
-    document.querySelectorAll("[data-toggle]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const targetId = btn.getAttribute("data-toggle");
-        if (targetId) {
-          const targets = document.querySelectorAll(`#${CSS.escape(targetId)}`);
-          targets.forEach((target) => {
-            target.classList.toggle("hidden");
-            // If opening, match column widths
-            if (!target.classList.contains("hidden")) {
-              const mainRow = btn.closest("tr");
-              const nestedTable = target.querySelector("table");
-              if (mainRow && nestedTable) {
-                matchColumnWidths(mainRow, nestedTable);
-              }
-            }
-          });
-          updateCollapseAllVisibility();
-        }
+    document
+      .querySelectorAll<HTMLElement>("[data-taxon-table]")
+      .forEach((container) => {
+        setUpToggles(container);
+        setUpSorting(container);
       });
-    });
+  });
 
-    const collapseAllBtn = document.getElementById("collapse-all");
-
-    function setAllCollapsed() {
-      document
-        .querySelectorAll("[id^='order-'],[id^='family-'],[id^='genus-']")
-        .forEach((row) => {
-          row.classList.add("hidden");
-        });
-      updateCollapseAllVisibility();
-    }
+  // Click a name to show the rows one level down. Clicking it again hides
+  // everything below it, so reopening shows only the next level.
+  function setUpToggles(container: HTMLElement) {
+    const collapseAllBtn = container.querySelector<HTMLElement>("#collapse-all");
+    const rows = (selector: string) =>
+      container.querySelectorAll<HTMLTableRowElement>(selector);
+    const toggles = () => container.querySelectorAll("[data-toggle]");
 
     function updateCollapseAllVisibility() {
-      // Show collapse button only if at least one expandable row is open
-      const anyOpen = Array.from(
-        document.querySelectorAll(
-          "[id^='order-'],[id^='family-'],[id^='genus-']"
-        )
-      ).some((row) => !row.classList.contains("hidden"));
+      const anyOpen = rows("tr[data-parent]:not(.hidden)").length > 0;
       if (collapseAllBtn) {
         collapseAllBtn.style.display = anyOpen ? "" : "none";
       }
     }
 
-    collapseAllBtn?.addEventListener("click", setAllCollapsed);
+    function collapse(key: string) {
+      rows(`tr[data-ancestors~="${CSS.escape(key)}"]`).forEach((row) => {
+        row.classList.add("hidden");
+        row
+          .querySelectorAll("[data-toggle]")
+          .forEach((btn) => btn.setAttribute("aria-expanded", "false"));
+      });
+    }
+
+    toggles().forEach((btn) => {
+      btn.setAttribute("aria-expanded", "false");
+      btn.addEventListener("click", () => {
+        const key = btn.getAttribute("data-toggle");
+        if (!key) return;
+        const open = btn.getAttribute("aria-expanded") === "true";
+        if (open) {
+          collapse(key);
+        } else {
+          rows(`tr[data-parent="${CSS.escape(key)}"]`).forEach((row) =>
+            row.classList.remove("hidden")
+          );
+        }
+        btn.setAttribute("aria-expanded", String(!open));
+        updateCollapseAllVisibility();
+      });
+    });
+
+    collapseAllBtn?.addEventListener("click", () => {
+      rows("tr[data-parent]").forEach((row) => row.classList.add("hidden"));
+      toggles().forEach((btn) => btn.setAttribute("aria-expanded", "false"));
+      updateCollapseAllVisibility();
+    });
 
     // Initial state: hide collapse button
     updateCollapseAllVisibility();
-
-    document
-      .querySelectorAll<HTMLElement>("[data-taxon-table]")
-      .forEach(setUpSorting);
-  });
+  }
 
   // Click a heading to sort. Each level is sorted on its own: the orders,
   // the families inside each order and the genera inside each family. A
   // level without the chosen value (families have no family count) keeps
-  // its phylogenetic order.
+  // its phylogenetic order, and so do species.
   function setUpSorting(container: HTMLElement) {
     const headers = container.querySelectorAll<HTMLTableCellElement>(
       "th[data-sort-key]"
@@ -300,39 +273,46 @@ const tdClasses = cntl`
     let sortKey: string | null = null;
     let ascending = true;
 
-    function sortLevel(tbody: Element) {
-      const groups = Array.from(tbody.children)
-        .filter((row) => row.hasAttribute("data-sort-row"))
-        .map((row) => {
-          const next = row.nextElementSibling;
-          // An expandable row follows its parent row.
-          const details = next && next.id && !next.hasAttribute("data-sort-row")
-            ? next
-            : null;
-          return { row: row as HTMLElement, details };
+    const value = (row: HTMLElement) =>
+      sortKey ? row.dataset[sortKey] : undefined;
+    const index = (row: HTMLElement) => Number(row.dataset.index);
+
+    function compare(a: HTMLElement, b: HTMLElement) {
+      const x = value(a);
+      const y = value(b);
+      if (x === undefined || y === undefined) return index(a) - index(b);
+      const order = sortKey === "name"
+        ? x.localeCompare(y)
+        : Number(x) - Number(y);
+      return (order || index(a) - index(b)) * (ascending ? 1 : -1);
+    }
+
+    // Rows are flat, so rebuild the body depth first: each row, then its
+    // sorted children, so a subtree always follows its parent.
+    function sortTree(tbody: HTMLElement) {
+      const children = new Map<string, HTMLElement[]>();
+      Array.from(tbody.children).forEach((row) => {
+        const parent = (row as HTMLElement).dataset.parent ?? "";
+        const list = children.get(parent) ?? [];
+        list.push(row as HTMLElement);
+        children.set(parent, list);
+      });
+      const ordered: HTMLElement[] = [];
+      const walk = (parent: string) => {
+        const list = children.get(parent) ?? [];
+        list.sort(compare).forEach((row) => {
+          ordered.push(row);
+          if (row.dataset.key) walk(row.dataset.key);
         });
-      const value = (row: HTMLElement) =>
-        sortKey ? row.dataset[sortKey] : undefined;
-      const index = (row: HTMLElement) => Number(row.dataset.index);
-      groups.sort((a, b) => {
-        const x = value(a.row);
-        const y = value(b.row);
-        if (x === undefined || y === undefined) {
-          return index(a.row) - index(b.row);
-        }
-        const order = sortKey === "name"
-          ? x.localeCompare(y)
-          : Number(x) - Number(y);
-        return (order || index(a.row) - index(b.row)) * (ascending ? 1 : -1);
-      });
-      groups.forEach(({ row, details }) => {
-        tbody.appendChild(row);
-        if (details) tbody.appendChild(details);
-      });
+      };
+      walk("");
+      tbody.append(...ordered);
     }
 
     function apply() {
-      container.querySelectorAll("tbody").forEach(sortLevel);
+      container
+        .querySelectorAll<HTMLElement>("tbody[data-tree]")
+        .forEach(sortTree);
       headers.forEach((th) => {
         const active = th.dataset.sortKey === sortKey;
         if (active) {
