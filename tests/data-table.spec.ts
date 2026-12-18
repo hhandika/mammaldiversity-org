@@ -32,11 +32,21 @@ test("country table downloads the visible rows as CSV", async ({ page }) => {
 
 test("taxonomy table sorts within each level and resets", async ({ page }) => {
   await page.goto("/explore/taxonomy-table/");
-  const orders = page.locator("#taxonomy-table > table > tbody > tr[data-sort-row]");
+  // All levels share one flat body; order rows are the ones without a parent.
+  const orders = page.locator(
+    "#taxonomy-table > table > tbody > tr[data-sort-row]:not([data-parent])",
+  );
+  const rodentFamilies = page.locator(
+    '#taxonomy-table tr[data-sort-row][data-parent="order-Rodentia"]',
+  );
   const phylogenetic = await orders.evaluateAll((rows) =>
     rows.map((row) => (row as HTMLElement).dataset.name),
   );
-  const header = page.getByRole("columnheader", { name: /^Living species/ });
+  // Look up controls in the header and toolbar only: a page-wide role query
+  // walks all ~8,000 table rows and can exceed the timeout in Firefox.
+  const header = page
+    .locator("#taxonomy-table thead")
+    .getByRole("columnheader", { name: /^Living species/ });
   await header.getByRole("button").click();
   await header.getByRole("button").click();
   await expect(header).toHaveAttribute("aria-sort", "descending");
@@ -46,7 +56,30 @@ test("taxonomy table sorts within each level and resets", async ({ page }) => {
   expect(living).toEqual([...living].sort((a, b) => b - a));
   expect(await orders.first().getAttribute("data-name")).toBe("Rodentia");
 
-  await page.getByRole("button", { name: "Reset to phylogenetic order" }).click();
+  // Families are sorted within their order, and every row still follows
+  // its parent, so a subtree moves with it.
+  const familyLiving = await rodentFamilies.evaluateAll((rows) =>
+    rows.map((row) => Number((row as HTMLElement).dataset.living)),
+  );
+  expect(familyLiving.length).toBeGreaterThan(1);
+  expect(familyLiving).toEqual([...familyLiving].sort((a, b) => b - a));
+  const childBeforeParent = await page
+    .locator("#taxonomy-table > table > tbody")
+    .evaluate((tbody) => {
+      const rows = Array.from(tbody.children) as HTMLElement[];
+      const position = new Map(rows.map((row, i) => [row.dataset.key, i]));
+      return rows.filter(
+        (row, i) =>
+          row.dataset.parent !== undefined &&
+          !((position.get(row.dataset.parent) ?? Infinity) < i),
+      ).length;
+    });
+  expect(childBeforeParent).toBe(0);
+
+  await page
+    .locator("[data-taxon-table] > header")
+    .getByRole("button", { name: "Reset to phylogenetic order" })
+    .click();
   expect(
     await orders.evaluateAll((rows) => rows.map((row) => (row as HTMLElement).dataset.name)),
   ).toEqual(phylogenetic);
