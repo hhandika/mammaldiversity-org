@@ -168,6 +168,15 @@ test("every MDD region name resolves to a drawable map region", () => {
 
 test("outlying territories have distinct codes and drawable features", () => {
   const regions = [
+    ["Akrotiri and Dhekelia", "SBA"],
+    ["Andorra", "AD"],
+    ["Gibraltar", "GI"],
+    ["Guernsey", "GG"],
+    ["Isle of Man", "IM"],
+    ["Jersey", "JE"],
+    ["Monaco", "MC"],
+    ["San Marino", "SM"],
+    ["Vatican City", "VA"],
     ["Ashmore and Cartier Islands", "ACI"],
     ["Baker Island", "UM-81"],
     ["Chagos Archipelago", "IO"],
@@ -200,7 +209,7 @@ test("outlying territories have distinct codes and drawable features", () => {
     ), name).toBe(true);
   }
   expect(countryNameToCode("British Indian Ocean Territory")).toBe("IO");
-  for (const code of ["NO-21", "NO-22", "ACI", "HM", "IO", "PM"]) {
+  for (const code of ["NO-21", "NO-22", "ACI", "HM", "IO", "PM", "AD", "GG", "IM", "JE", "MC", "SM", "VA"]) {
     expect(polygonFor(geoData, code), code).toBeDefined();
   }
   expect(countryNamesToCodes(["Saint Helena", "Ascension", "Tristan da Cunha"])).toEqual(
