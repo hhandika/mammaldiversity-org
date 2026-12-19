@@ -181,6 +181,8 @@ The [MDD registry](db/data/country_region_code.json) maps accepted names to code
 
 The [Rust CLI](https://github.com/mammaldiversity/mdd_api/blob/main/src/helper/country_code.rs) generates the registry. Run `bun run normalize-region-data` after importing a release. To add a mapped unit, update [the map definitions](db/data/mdd_map_regions.json) and run `bun run build-mdd-map`. Commit the generated names and map with the definitions.
 
+MDD uses the custom code `SBA` for Akrotiri and Dhekelia. The display name for `VA` is Vatican City. Holy See remains an accepted alias.
+
 ### ISO 3166-1 alpha-2 Country Codes
 
 | Code | Country Name |

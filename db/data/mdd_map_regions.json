@@ -9,10 +9,10 @@
     "Keys are MDD region codes (country_region_code.json). 'ne' lists Natural Earth GU_A3 units merged into the region.",
     "'clip' moves polygon parts whose bounding-box centre falls in bbox [west, south, east, north] out of the 'from' region.",
     "'split' transfers the ring segment between two existing vertices of a Natural Earth unit, closing both polygons along the new border.",
-    "'marker' [lon, lat] adds a point so small islands stay visible; regions without polygons are drawn as markers only."
+    "'marker' [lon, lat] adds a point so small islands stay visible; regions without polygons are drawn as markers only.",
+    "Gibraltar and the combined Akrotiri and Dhekelia unit use Natural Earth v5.1.2 1:10m label points (GIB and WSB)."
   ],
   "unassigned": {
-    "AND": "Andorra: no MDD region",
     "KAS": "Siachen Glacier: disputed between India and Pakistan"
   },
   "regions": {
@@ -40,6 +40,12 @@
       "marker": [
         123.58,
         -12.43
+      ]
+    },
+    "AD": {
+      "name": "Andorra",
+      "ne": [
+        "AND"
       ]
     },
     "AE": {
@@ -616,8 +622,7 @@
     "FR": {
       "name": "France",
       "ne": [
-        "FXX",
-        "MCO"
+        "FXX"
       ]
     },
     "GA": {
@@ -630,9 +635,6 @@
       "name": "United Kingdom",
       "ne": [
         "ENG",
-        "GGY",
-        "IMN",
-        "JEY",
         "NIR",
         "SCT",
         "WLS"
@@ -660,10 +662,27 @@
         "GUF"
       ]
     },
+    "GG": {
+      "name": "Guernsey",
+      "ne": [
+        "GGY"
+      ],
+      "marker": [
+        -2.561736,
+        49.463533
+      ]
+    },
     "GH": {
       "name": "Ghana",
       "ne": [
         "GHA"
+      ]
+    },
+    "GI": {
+      "name": "Gibraltar",
+      "marker": [
+        -5.3467,
+        36.129426
       ]
     },
     "GL": {
@@ -796,6 +815,12 @@
         "ISR"
       ]
     },
+    "IM": {
+      "name": "Isle of Man",
+      "ne": [
+        "IMN"
+      ]
+    },
     "IN": {
       "name": "India",
       "ne": [
@@ -849,9 +874,17 @@
     "IT": {
       "name": "Italy",
       "ne": [
-        "ITA",
-        "SMR",
-        "VAT"
+        "ITA"
+      ]
+    },
+    "JE": {
+      "name": "Jersey",
+      "ne": [
+        "JEY"
+      ],
+      "marker": [
+        -2.090146,
+        49.220808
       ]
     },
     "JM": {
@@ -1042,6 +1075,16 @@
       "marker": [
         -16.95,
         32.76
+      ]
+    },
+    "MC": {
+      "name": "Monaco",
+      "ne": [
+        "MCO"
+      ],
+      "marker": [
+        7.398291,
+        43.739652
       ]
     },
     "MD": {
@@ -1489,6 +1532,13 @@
         "SLB"
       ]
     },
+    "SBA": {
+      "name": "Akrotiri and Dhekelia",
+      "marker": [
+        32.979025,
+        34.60083
+      ]
+    },
     "SC": {
       "name": "Seychelles",
       "ne": [
@@ -1547,6 +1597,16 @@
       "name": "Sierra Leone",
       "ne": [
         "SLE"
+      ]
+    },
+    "SM": {
+      "name": "San Marino",
+      "ne": [
+        "SMR"
+      ],
+      "marker": [
+        12.441206,
+        43.933916
       ]
     },
     "SN": {
@@ -1849,6 +1909,16 @@
       "name": "Uzbekistan",
       "ne": [
         "UZB"
+      ]
+    },
+    "VA": {
+      "name": "Vatican City",
+      "ne": [
+        "VAT"
+      ],
+      "marker": [
+        12.453418,
+        41.903323
       ]
     },
     "VC": {
