@@ -133,7 +133,13 @@ const mapClasses = cntl`
               url="https://www.naturalearthdata.com/"
               label="Natural Earth"
               openInNewTab={true}
-            />, modified to match MDD country distribution and biogeographic boundaries.
+            />, modified to match MDD country distribution and biogeographic boundaries.{" "}
+            <Link
+              url="/map/mdd-regions.topo.json"
+              label="Download the MDD version (TopoJSON)"
+              openInNewTab={false}
+              download="mdd-regions.topo.json"
+            /><span class="inline">.</span>
           </div>
           <div class="mb-4 mx-auto">
             <CountryMap client:visible stats={countryStats} />
