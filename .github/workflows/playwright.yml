@@ -37,14 +37,20 @@ jobs:
 
       - name: Extract MIL data
         working-directory: db/data
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          MIL_URL=$(curl -s https://api.github.com/repos/mammaldiversity/asm-mil/releases/latest \
-            | grep -o '"browser_download_url": *"[^"]*\.tar\.gz"' \
-            | grep -o 'https://[^"]*')
-          MIL_FILENAME=$(basename "$MIL_URL")
+          # Authenticated lookup: anonymous API calls share the runner IP's
+          # 60 req/h limit and fail intermittently.
+          MIL_FILENAME=$(gh release view --repo mammaldiversity/asm-mil \
+            --json assets --jq '[.assets[].name | select(endswith(".tar.gz"))][0] // empty')
+          if [ -z "$MIL_FILENAME" ]; then
+            echo "ERROR: No .tar.gz asset found in the latest asm-mil release" >&2
+            exit 1
+          fi
           MIL_DIRNAME="${MIL_FILENAME%.tar.gz}"
 
-          curl -L -o "$MIL_FILENAME" "$MIL_URL"
+          gh release download --repo mammaldiversity/asm-mil --pattern "$MIL_FILENAME" --clobber
           tar -xzf "$MIL_FILENAME"
 
           # Same parser as deploy.yml, so tests see the production fields
