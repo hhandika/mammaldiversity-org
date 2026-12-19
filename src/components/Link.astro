@@ -6,6 +6,7 @@ interface LinkProps {
   url: string;
   extendClass?: string;
   openInNewTab: boolean;
+  download?: string | boolean;
 }
 
 const {
@@ -13,6 +14,7 @@ const {
   url,
   extendClass,
   openInNewTab = false,
+  download,
 } = Astro.props as LinkProps;
 
 const text = label ? label : url;
@@ -37,5 +39,6 @@ const linkClasses = cntl`
   href={url}
   target={openInNewTab ? "_blank" : "_self"}
   rel="noopener noreferrer"
+  download={download}
   aria-label={label ? label : url}>{text}</a
 >
