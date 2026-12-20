@@ -25,18 +25,24 @@ jobs:
 
       - name: Prepare MDD and MIL data
         working-directory: db/data
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           curl -L -o MDD.zip https://github.com/mammaldiversity/mammaldiversity.github.io/raw/master/assets/data/MDD.zip
 
-          MIL_URL=$(curl -s https://api.github.com/repos/mammaldiversity/asm-mil/releases/latest \
-            | grep -o '"browser_download_url": *"[^"]*\.tar\.gz"' \
-            | grep -o 'https://[^"]*')
-          MIL_FILENAME=$(basename "$MIL_URL")
+          # Authenticated lookup: anonymous API calls share the runner IP's
+          # 60 req/h limit and fail intermittently.
+          MIL_FILENAME=$(gh release view --repo mammaldiversity/asm-mil \
+            --json assets --jq '[.assets[].name | select(endswith(".tar.gz"))][0] // empty')
+          if [ -z "$MIL_FILENAME" ]; then
+            echo "ERROR: No .tar.gz asset found in the latest asm-mil release" >&2
+            exit 1
+          fi
           MIL_DIRNAME="${MIL_FILENAME%.tar.gz}"
           echo "MIL_DIRNAME=$MIL_DIRNAME" >> $GITHUB_ENV
 
-          echo "Downloading MIL data from $MIL_URL"
-          curl -L -o "$MIL_FILENAME" "$MIL_URL"
+          echo "Downloading MIL data: $MIL_FILENAME"
+          gh release download --repo mammaldiversity/asm-mil --pattern "$MIL_FILENAME" --clobber
 
           # Parse MDD and merge the archive diff into the checked-in history.
           mdd unpack -i MDD.zip -o . --append-diff diffs.json.gz
